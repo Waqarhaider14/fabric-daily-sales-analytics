@@ -1,0 +1,71 @@
+table dim_date
+	lineageTag: 794e82f4-54ba-4ba6-9ec2-15d32510e7ca
+	sourceLineageTag: [dw].[dim_date]
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c712cd38-e2d7-4e5f-99cd-4558a788acec
+		sourceLineageTag: date_key
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column full_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: c093b8ac-2921-4f75-bf1d-8168db880b2a
+		sourceLineageTag: full_date
+		summarizeBy: none
+		sourceColumn: full_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_number
+		dataType: int64
+		formatString: 0
+		lineageTag: e8313f0e-f2ab-4929-809c-77afdaca0c51
+		sourceLineageTag: year_number
+		summarizeBy: none
+		sourceColumn: year_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 5dadc024-c018-4df5-a698-977d2d44d977
+		sourceLineageTag: month_number
+		summarizeBy: none
+		sourceColumn: month_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: ef46afc6-3f43-4afe-9870-e14499e6391a
+		sourceLineageTag: month_name
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_name
+		dataType: string
+		lineageTag: 0a589031-0157-45d5-a81f-92c47a18276a
+		sourceLineageTag: day_name
+		summarizeBy: none
+		sourceColumn: day_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = entity
+		mode: directLake
+		source
+			entityName: dim_date
+			schemaName: dw
+			expressionSource: 'DirectLake - wh_ledger'
+

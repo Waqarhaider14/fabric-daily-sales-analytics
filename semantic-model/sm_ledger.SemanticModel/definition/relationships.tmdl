@@ -1,0 +1,16 @@
+relationship 3b8f836f-93a6-91d4-319d-07ee8e865add
+	fromColumn: fact_sales.channel_key
+	toColumn: dim_channel.channel_key
+
+relationship 0ca7482e-4ac5-3cec-34f7-8e37e8b27885
+	fromColumn: fact_sales.town_key
+	toColumn: dim_town.town_key
+
+relationship 67fd65ce-b479-066e-2a37-18ac7f86c03c
+	fromColumn: fact_sales.date_key
+	toColumn: dim_date.date_key
+
+relationship bf8befda-1727-2dd3-34cf-144fde29fa74
+	fromColumn: fact_sales.product_key
+	toColumn: dim_product.product_key
+

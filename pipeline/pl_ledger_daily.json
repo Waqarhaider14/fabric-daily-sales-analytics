@@ -1,0 +1,190 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "Set file date",
+        "type": "SetVariable",
+        "dependsOn": [],
+        "policy": {
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "variableName": "vFileDate",
+          "value": {
+            "value": "@if(empty(pipeline().parameters.FileDate), formatDateTime(utcNow(), 'yyyy-MM-dd'), pipeline().parameters.FileDate)",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "Copy to Bronze",
+        "type": "Copy",
+        "dependsOn": [
+          {
+            "activity": "Set file date",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "BinarySource",
+            "storeSettings": {
+              "type": "FileServerReadSettings",
+              "recursive": true,
+              "wildcardFileName": {
+                "value": "@concat('*', variables('vFileDate'), '*.xlsx')\n",
+                "type": "Expression"
+              },
+              "deleteFilesAfterCompletion": false
+            },
+            "formatSettings": {
+              "type": "BinaryReadSettings"
+            },
+            "datasetSettings": {
+              "annotations": [],
+              "type": "Binary",
+              "typeProperties": {
+                "location": {
+                  "type": "FileServerLocation"
+                }
+              },
+              "externalReferences": {
+                "connection": "<id>"
+              }
+            }
+          },
+          "sink": {
+            "type": "BinarySink",
+            "storeSettings": {
+              "type": "AzureBlobStorageWriteSettings"
+            },
+            "datasetSettings": {
+              "annotations": [],
+              "linkedService": {
+                "name": "lh_bronze",
+                "properties": {
+                  "annotations": [],
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "workspaceId": "<id>",
+                    "artifactId": "<id>",
+                    "rootFolder": "Files"
+                  }
+                }
+              },
+              "type": "Binary",
+              "typeProperties": {
+                "location": {
+                  "type": "LakehouseLocation",
+                  "folderPath": "raw"
+                }
+              }
+            }
+          },
+          "enableStaging": false
+        }
+      },
+      {
+        "name": "Clean to Silver",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "Copy to Bronze",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "<id>",
+          "workspaceId": "<id>"
+        }
+      },
+      {
+        "name": "Wait for SQL endpoint",
+        "type": "Wait",
+        "dependsOn": [
+          {
+            "activity": "Clean to Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "waitTimeInSeconds": 60
+        }
+      },
+      {
+        "name": "Load Gold",
+        "type": "Script",
+        "dependsOn": [
+          {
+            "activity": "Wait for SQL endpoint",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "linkedService": {
+          "name": "wh_ledger",
+          "properties": {
+            "annotations": [],
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "endpoint": "<warehouse-endpoint>",
+              "artifactId": "<id>",
+              "workspaceId": "<id>"
+            }
+          }
+        },
+        "typeProperties": {
+          "scripts": [
+            {
+              "type": "NonQuery",
+              "text": {
+                "value": "--DIMENSIONS\nINSERT INTO dw.dim_product (product_key, product_code, product_name, category)\nSELECT\n    (SELECT ISNULL(MAX(product_key), 0) FROM dw.dim_product)\n        + ROW_NUMBER() OVER (ORDER BY product_code),         -- new surrogate key\n    product_code,\n    product_name,\n    category\nFROM (\n    SELECT product_code, MAX(product_name) AS product_name, MAX(category) AS category\n    FROM lh_silver.dbo.ledger\n    WHERE product_code NOT IN (SELECT product_code FROM dw.dim_product)\n    GROUP BY product_code                                    -- one row per product\n) AS new_products;\n\n\nINSERT INTO dw.dim_town (town_key, town_name, region)\nSELECT\n    (SELECT ISNULL(MAX(town_key), 0) FROM dw.dim_town)\n        + ROW_NUMBER() OVER (ORDER BY town),\n    town,\n    region\nFROM (\n    SELECT town, MAX(region) AS region\n    FROM lh_silver.dbo.ledger\n    WHERE town NOT IN (SELECT town_name FROM dw.dim_town)\n    GROUP BY town\n) AS new_towns;\n\n\nINSERT INTO dw.dim_channel (channel_key, channel_name)\nSELECT\n    (SELECT ISNULL(MAX(channel_key), 0) FROM dw.dim_channel)\n        + ROW_NUMBER() OVER (ORDER BY channel),\n    channel\nFROM (\n    SELECT DISTINCT channel\n    FROM lh_silver.dbo.ledger\n    WHERE channel NOT IN (SELECT channel_name FROM dw.dim_channel)\n) AS new_channels;\n\n\nINSERT INTO dw.dim_date (date_key, full_date, year_number, month_number, month_name, day_name)\nSELECT DISTINCT\n    YEAR([date]) * 10000 + MONTH([date]) * 100 + DAY([date]),\n    [date],\n    YEAR([date]),\n    MONTH([date]),\n    DATENAME(month, [date]),\n    DATENAME(weekday, [date])\nFROM lh_silver.dbo.ledger\nWHERE [date] NOT IN (SELECT full_date FROM dw.dim_date);\n\n-- FACT\nINSERT INTO dw.fact_sales\n    (date_key, product_key, town_key, channel_key, invoice_no, customer_name,\n     units, unit_price, amount, source_file)\nSELECT\n    d.date_key,\n    p.product_key,\n    t.town_key,\n    c.channel_key,\n    l.invoice_no,\n    l.customer_name,\n    l.units,\n    l.unit_price,\n    l.amount,\n    l.source_file\nFROM lh_silver.dbo.ledger AS l\nJOIN dw.dim_date    AS d ON d.full_date    = l.[date]\nJOIN dw.dim_product AS p ON p.product_code = l.product_code\nJOIN dw.dim_town    AS t ON t.town_name    = l.town\nJOIN dw.dim_channel AS c ON c.channel_name = l.channel\nWHERE l.source_file NOT IN (SELECT DISTINCT source_file FROM dw.fact_sales);\n",
+                "type": "Expression"
+              }
+            }
+          ],
+          "scriptBlockExecutionTimeout": "02:00:00"
+        }
+      }
+    ],
+    "parameters": {
+      "FileDate": {
+        "type": "string"
+      }
+    },
+    "variables": {
+      "vFileDate": {
+        "type": "String"
+      }
+    }
+  }
+}

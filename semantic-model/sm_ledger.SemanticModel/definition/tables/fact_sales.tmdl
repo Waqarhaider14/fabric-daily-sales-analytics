@@ -1,0 +1,208 @@
+table fact_sales
+	lineageTag: 2fe69240-401e-4b72-910f-75a4068c80fe
+	sourceLineageTag: [dw].[fact_sales]
+
+	/// Total units sold. Credit notes are negative, so returns reduce the total.
+	measure 'Total Units' = SUM ( fact_sales[units] )
+		formatString: #,##0
+		displayFolder: Totals
+		lineageTag: 69bca9f0-de5c-4fa9-8e4b-d4d8157efad1
+
+	/// Total sales amount in USD, net of credit notes.
+	measure 'Total Sales' = SUM ( fact_sales[amount] )
+		formatString: $#,##0.00
+		displayFolder: Totals
+		lineageTag: 7d12baf1-6950-4441-bc40-e45ca8c8d9d8
+
+	/// Average selling price per unit in USD: total sales divided by total units.
+	measure 'Avg Price' = DIVIDE ( [Total Sales], [Total Units] )
+		formatString: $#,##0.00
+		displayFolder: Totals
+		lineageTag: 17e3290b-efdb-47df-b012-7ccea23ce2d9
+
+	/// Number of different invoices, including credit notes. An invoice with several lines counts once.
+	measure 'Invoice Count' = DISTINCTCOUNT ( fact_sales[invoice_no] )
+		formatString: #,##0
+		displayFolder: Totals
+		lineageTag: 26ad4f83-0371-40fc-92ca-252d1479bb40
+
+	/// Month to date: units from the start of the month up to the latest date selected.
+	measure 'MTD Units' =
+			VAR CurDate = MAX ( dim_date[full_date] )
+			RETURN
+			    CALCULATE (
+			        [Total Units],
+			        FILTER (
+			            ALL ( dim_date ),
+			            dim_date[year_number] = YEAR ( CurDate )
+			                && dim_date[month_number] = MONTH ( CurDate )
+			                && dim_date[full_date] <= CurDate
+			        )
+			    )
+		formatString: #,##0
+		displayFolder: Monthly
+		lineageTag: cc43e402-8270-411e-b85b-c6e79ded03e1
+
+	/// Year to date: units from the start of the year up to the latest date selected.
+	measure 'YTD Units' =
+			VAR CurDate = MAX ( dim_date[full_date] )
+			RETURN
+			    CALCULATE (
+			        [Total Units],
+			        FILTER (
+			            ALL ( dim_date ),
+			            dim_date[year_number] = YEAR ( CurDate )
+			                && dim_date[full_date] <= CurDate
+			        )
+			    )
+		formatString: #,##0
+		displayFolder: Monthly
+		lineageTag: 9abe7b4a-9b96-424a-8668-8bb9f9874782
+
+	/// Units for the whole month before the latest month selected.
+	measure 'Prev Month Units' =
+			VAR CurDate = MAX ( dim_date[full_date] )
+			VAR CurMonth = YEAR ( CurDate ) * 12 + MONTH ( CurDate )
+			RETURN
+			    CALCULATE (
+			        [Total Units],
+			        FILTER (
+			            ALL ( dim_date ),
+			            dim_date[year_number] * 12 + dim_date[month_number] = CurMonth - 1
+			        )
+			    )
+		formatString: #,##0
+		displayFolder: Monthly
+		lineageTag: e8b7312d-6e11-4d42-a104-370db2f8ac50
+
+	/// Month-over-month growth in units. Use it with a single month; it is blank when several months are selected. An unfinished month is compared with the whole previous month.
+	measure 'MoM Growth %' =
+			IF (
+			    HASONEVALUE ( dim_date[month_name] ),
+			    DIVIDE ( [Total Units] - [Prev Month Units], [Prev Month Units] )
+			)
+		formatString: 0.0%
+		displayFolder: Monthly
+		lineageTag: 32402be4-e78d-4ecb-a5e9-1503e3dd724f
+
+	/// Share of total sales amount across all towns and regions.
+	measure 'Region Share %' =
+			DIVIDE (
+			    [Total Sales],
+			    CALCULATE ( [Total Sales], ALL ( dim_town ) )
+			)
+		formatString: 0.0%
+		displayFolder: Regional
+		lineageTag: 99d95ac7-78c2-4730-b5a1-4bfff81ab1cc
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2a59ce94-fabe-4ec7-8fab-fce86fb4b014
+		sourceLineageTag: date_key
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a92f57ca-0c25-4573-aacc-fa26ed449df5
+		sourceLineageTag: product_key
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column town_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 479cd043-ed1a-4fdc-960d-8c47c807fa24
+		sourceLineageTag: town_key
+		summarizeBy: none
+		sourceColumn: town_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3e82a615-12d8-4525-adf8-b2d2086c63df
+		sourceLineageTag: channel_key
+		summarizeBy: none
+		sourceColumn: channel_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column invoice_no
+		dataType: string
+		lineageTag: 1daa0c12-c6b6-4c06-a943-50e48502c532
+		sourceLineageTag: invoice_no
+		summarizeBy: none
+		sourceColumn: invoice_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_name
+		dataType: string
+		lineageTag: 9483af5f-a824-4d40-8f8c-f0ba09fbe1d9
+		sourceLineageTag: customer_name
+		summarizeBy: none
+		sourceColumn: customer_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column units
+		dataType: int64
+		formatString: 0
+		lineageTag: 9d7643f6-fa94-4de7-9d3d-d716da061adc
+		sourceLineageTag: units
+		summarizeBy: sum
+		sourceColumn: units
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_price
+		dataType: double
+		lineageTag: d7b7c5c0-1ccd-46db-bbe6-7810470f5c25
+		sourceLineageTag: unit_price
+		summarizeBy: sum
+		sourceColumn: unit_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column amount
+		dataType: double
+		lineageTag: 1e0d1665-fe7b-4727-b727-e623740cd36f
+		sourceLineageTag: amount
+		summarizeBy: sum
+		sourceColumn: amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column source_file
+		dataType: string
+		isHidden
+		lineageTag: 7d5ab548-57d2-4088-9738-1dfb6fa58afd
+		sourceLineageTag: source_file
+		summarizeBy: none
+		sourceColumn: source_file
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_sales = entity
+		mode: directLake
+		source
+			entityName: fact_sales
+			schemaName: dw
+			expressionSource: 'DirectLake - wh_ledger'
+

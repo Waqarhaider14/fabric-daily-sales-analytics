@@ -1,0 +1,9 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+  "version": "4.0",
+  "datasetReference": {
+    "byConnection": {
+      "connectionString": "Data Source=powerbi://api.powerbi.com/v1.0/myorg/ledger_;Initial Catalog=sm_ledger;Integrated Security=ClaimsToken;semanticModelId=4a6e5940-d7ae-4ce3-8238-aed6ab84cb4c"
+    }
+  }
+}

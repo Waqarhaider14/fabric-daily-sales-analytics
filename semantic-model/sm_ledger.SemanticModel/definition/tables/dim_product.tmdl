@@ -1,0 +1,49 @@
+table dim_product
+	lineageTag: d7decc91-230c-4aba-b279-ad24a7df4d51
+	sourceLineageTag: [dw].[dim_product]
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fa039fb8-24ed-4c8d-b6b4-65b69cc6856c
+		sourceLineageTag: product_key
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_code
+		dataType: string
+		lineageTag: b8e3c7d7-e4e2-4aea-a9e0-af8ec83370aa
+		sourceLineageTag: product_code
+		summarizeBy: none
+		sourceColumn: product_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_name
+		dataType: string
+		lineageTag: 6c62de7c-c87d-47fd-b1de-9fb9f2709515
+		sourceLineageTag: product_name
+		summarizeBy: none
+		sourceColumn: product_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column category
+		dataType: string
+		lineageTag: dbec7299-ce13-44bc-a314-177305fe861a
+		sourceLineageTag: category
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_product = entity
+		mode: directLake
+		source
+			entityName: dim_product
+			schemaName: dw
+			expressionSource: 'DirectLake - wh_ledger'
+

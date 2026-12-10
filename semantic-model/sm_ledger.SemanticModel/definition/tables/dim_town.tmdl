@@ -1,0 +1,40 @@
+table dim_town
+	lineageTag: ee690911-b861-4903-b5ce-4809546ce07c
+	sourceLineageTag: [dw].[dim_town]
+
+	column town_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 654f576f-9bc2-4029-bd45-b724d63816d2
+		sourceLineageTag: town_key
+		summarizeBy: none
+		sourceColumn: town_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column town_name
+		dataType: string
+		lineageTag: 78ddb77f-f731-4ae9-9df4-6827cf0d9a22
+		sourceLineageTag: town_name
+		summarizeBy: none
+		sourceColumn: town_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		lineageTag: 0ce1e5eb-12e7-405f-a96b-94cba0acb41a
+		sourceLineageTag: region
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_town = entity
+		mode: directLake
+		source
+			entityName: dim_town
+			schemaName: dw
+			expressionSource: 'DirectLake - wh_ledger'
+

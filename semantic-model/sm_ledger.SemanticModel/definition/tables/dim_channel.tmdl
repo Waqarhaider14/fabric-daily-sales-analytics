@@ -1,0 +1,31 @@
+table dim_channel
+	lineageTag: e2850638-6bf9-4df6-b504-7fae6b6be4c7
+	sourceLineageTag: [dw].[dim_channel]
+
+	column channel_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 027311e1-6494-43c3-b791-659144322708
+		sourceLineageTag: channel_key
+		summarizeBy: none
+		sourceColumn: channel_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel_name
+		dataType: string
+		lineageTag: 24ea1048-3a78-4ce3-a9ec-e65355021784
+		sourceLineageTag: channel_name
+		summarizeBy: none
+		sourceColumn: channel_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_channel = entity
+		mode: directLake
+		source
+			entityName: dim_channel
+			schemaName: dw
+			expressionSource: 'DirectLake - wh_ledger'
+

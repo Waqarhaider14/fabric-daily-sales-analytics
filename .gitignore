@@ -1,0 +1,8 @@
+# Monthly files not used by the current design
+sample-data/local-source/history/
+
+# Local-only files
+Project requirement.txt
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+.claude/

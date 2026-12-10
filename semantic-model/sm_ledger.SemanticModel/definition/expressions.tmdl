@@ -1,0 +1,9 @@
+expression 'DirectLake - wh_ledger' =
+		let
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/<id>/<id>", [HierarchicalNavigation=true])
+		in
+		    Source
+	lineageTag: <id>
+
+	annotation PBI_IncludeFutureArtifacts = False
+
