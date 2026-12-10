@@ -6,3 +6,6 @@ Project requirement.txt
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
 .claude/
+
+# Original screenshots (copies are in docs/images)
+/*.png

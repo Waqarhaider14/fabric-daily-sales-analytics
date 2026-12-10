@@ -8,19 +8,11 @@
 
 ## 1. High-level flow
 
-```
- LOCAL PC                    LAKEHOUSES lh_bronze / lh_silver                 WAREHOUSE  wh_ledger                 SERVE
-┌───────────────┐  gateway  ┌──────────────────────────┐  Notebook (PySpark) ┌──────────────────────────────┐   ┌─────────────────────┐
-│D:\ledger data │──────────▶│ BRONZE  Files/raw/       │  nb_ledger_silver  │ GOLD  (schema dw)            │   │ Semantic model      │
-│ ledger_       │  Copy     │   ledger_*.xlsx          │──────────┐         │  dw.dim_product              │   │ sm_ledger           │
-│ YYYY-MM-DD    │  activity │                          │          ▼         │  dw.dim_town                 │──▶│ (Direct Lake on     │
-│ .xlsx         │           │ SILVER  lh_silver Tables │  ledger             │  dw.dim_channel              │   │  Warehouse)         │
-└───────────────┘           │   ledger (all detail)    │  ledger_totals      │  dw.dim_date                 │   │ DAX measures        │
-                            │   ledger_totals          │  (new files only)   │  dw.fact_sales               │   │                     │
-                            │                          │─────────────────────▶ SQL script reads Lakehouse   │   │   → Report          │
-                            └──────────────────────────┘  cross-database SQL └──────────────────────────────┘   └─────────────────────┘
-     ▲───────────────────── Data Pipeline  pl_ledger_daily  (scheduled daily) runs every step ─────────────────────────▲
-```
+![Medallion architecture in the Fabric workspace](images/medallion-architecture.png)
+
+Excel files on the local PC → `lh_bronze` (raw files) → `lh_silver` (clean tables) → `wh_ledger` (star schema) → `sm_ledger` → `rpt_ledger`. The pipeline `pl_ledger_daily` runs every step up to Gold.
+
+The dataflow `df_ledger_clean` in the picture is the first version of the cleaning step and isn't part of the pipeline.
 
 ## 2. Fabric items
 
@@ -90,6 +82,8 @@ A pipeline **Script activity** runs one T-SQL load script (`warehouse/load_gold.
 
 ## 6. Orchestration: `pl_ledger_daily`
 
+![Daily pipeline](images/daily-pipeline.png)
+
 **Parameter:** `FileDate` (see section 3). The **Set file date** activity turns it into `vFileDate`, using today's date (UTC) when it is empty.
 
 ```
@@ -107,6 +101,8 @@ A pipeline **Script activity** runs one T-SQL load script (`warehouse/load_gold.
 - **Semantic model:** Direct Lake picks up new Warehouse data automatically, so no refresh step is needed.
 
 ## 7. Semantic model (`sm_ledger`)
+
+![Semantic model star schema](images/semantic-model.png)
 
 - **Relationships:** `fact_sales` → each dimension on the surrogate keys, many-to-one, single direction, active.
 - **Measures** (stored on `fact_sales`, in display folders):

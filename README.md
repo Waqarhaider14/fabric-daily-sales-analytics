@@ -12,16 +12,11 @@ A company exports one Excel sales ledger per day. The files are hard to report o
 
 ## The solution
 
-```mermaid
-flowchart LR
-    A["Excel files<br/>(local PC)"] -->|Gateway + Copy| B["Bronze<br/>raw files"]
-    B -->|PySpark notebook| C["Silver<br/>clean table"]
-    C -->|T-SQL script| D["Gold<br/>star schema"]
-    D -->|Direct Lake| E["Semantic model<br/>9 DAX measures"]
-    E --> F["Power BI report"]
-```
+### Medallion architecture
 
-One Data Pipeline runs the steps from the Excel files to Gold. Direct Lake then shows the new data in the report.
+The data moves through three layers: **Bronze** keeps the raw files, **Silver** cleans them, and **Gold** holds tables ready for reporting.
+
+![Medallion architecture in the Fabric workspace](docs/images/medallion-architecture.png)
 
 | Layer | Fabric item | What happens |
 |---|---|---|
@@ -32,17 +27,27 @@ One Data Pipeline runs the steps from the Excel files to Gold. Direct Lake then 
 | Model | [Semantic model](semantic-model/sm_ledger.SemanticModel) `sm_ledger` | Relationships and DAX measures |
 | Report | [Report](report/rpt_ledger.Report) `rpt_ledger` | One-page sales dashboard |
 
-## Star schema
+### Daily pipeline
 
-```mermaid
-erDiagram
-    dim_date    ||--o{ fact_sales : date_key
-    dim_product ||--o{ fact_sales : product_key
-    dim_town    ||--o{ fact_sales : town_key
-    dim_channel ||--o{ fact_sales : channel_key
-```
+One pipeline moves new files from the local PC to Gold. Each step starts only if the one before it succeeds.
 
-Each row in `fact_sales` is one line of a sales ledger.
+![Daily pipeline in Microsoft Fabric](docs/images/daily-pipeline.png)
+
+| Step | What it does |
+|---|---|
+| **Set file date** | Uses today's date (UTC), or a date I choose |
+| **Copy to Bronze** | Copies that day's Excel file through the on-premises gateway |
+| **Clean to Silver** | Runs the PySpark notebook on new files only |
+| **Wait for SQL endpoint** | Waits 60 seconds so the Warehouse can see the new rows |
+| **Load Gold** | Runs the T-SQL script that fills the star schema |
+
+### Semantic model
+
+The model is a **star schema**: `fact_sales` in the middle, with four dimension tables around it. All relationships are one-to-many, and the key columns are hidden from report users.
+
+![Semantic model star schema](docs/images/semantic-model.png)
+
+Each row in `fact_sales` is one line of a sales ledger. The model uses Direct Lake, so new Gold data reaches the report without a separate import refresh, and has 9 DAX measures for totals, monthly trends and regional share.
 
 ## Key design choices
 
