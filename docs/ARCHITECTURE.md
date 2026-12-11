@@ -96,7 +96,7 @@ A pipeline **Script activity** runs one T-SQL load script (`warehouse/load_gold.
 
 - Activities are linked with **On success** arrows, so a failed step stops the run.
 - **Why the Wait:** the Warehouse reads Silver through the lakehouse SQL analytics endpoint, which can take a short time to see rows a notebook has just written. If a run is ever too early, nothing is lost: the file isn't in `dw.fact_sales` yet, so the next run loads it.
-- **Planned schedule:** daily, late evening (after that day's file is exported), because the run date defaults to today. Your PC and the gateway must be online at that time.
+- **Schedule:** a Fabric schedule runs the pipeline every day at 23:00 Pakistan Standard Time (18:00 UTC), after that day's file is exported. The run date defaults to today in UTC, which is the same calendar day at that time. The PC and the gateway must be online then.
 - **Backfill or re-run:** trigger the pipeline manually with `FileDate` set to a past date.
 - **Semantic model:** Direct Lake picks up new Warehouse data automatically, so no refresh step is needed.
 
@@ -143,7 +143,7 @@ README.md
 4. Build Silver: the notebook `nb_ledger_silver` (new files only). Done.
 5. Build Gold tables: schema `dw` and the five tables with surrogate keys. Done.
 6. Build the Gold load script (insert new rows only). Done.
-7. Wire up the pipeline. Done.
+7. Wire up the pipeline and its daily schedule. Done.
 8. Build the semantic model and measures. Done.
 9. Build the report. Done.
 10. Copilot setup. Skipped (needs a paid capacity).

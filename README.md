@@ -25,13 +25,13 @@ The data moves through three layers: **Bronze** keeps the raw files, **Silver** 
 | Bronze | Lakehouse `lh_bronze` | Keeps the original Excel files unchanged |
 | Silver | Lakehouse `lh_silver`, [notebook](notebooks/nb_ledger_silver.ipynb) | Removes title and total rows, fixes text and data types |
 | Gold | Warehouse `wh_ledger`, [SQL](warehouse/load_gold.sql) | Builds 1 fact and 4 dimension tables with surrogate keys |
-| Orchestration | [Pipeline](pipeline/pl_ledger_daily.json) `pl_ledger_daily` | Runs the steps in order and stops if one fails |
+| Orchestration | [Pipeline](pipeline/pl_ledger_daily.json) `pl_ledger_daily` | Runs daily on a schedule and stops if a step fails |
 | Model | [Semantic model](semantic-model/sm_ledger.SemanticModel) `sm_ledger` | Relationships and DAX measures |
 | Report | [Report](report/rpt_ledger.Report) `rpt_ledger` | One-page sales dashboard |
 
 ### Daily pipeline
 
-One pipeline moves new files from the local PC to Gold, and is designed to run once a day. Each step starts only if the one before it succeeds. It can also be run for a past date to backfill missing data.
+One pipeline moves new files from the local PC to Gold. It runs **automatically every day at 11 PM (Pakistan time)** on a Fabric schedule, after that day's file is saved. Each step starts only if the one before it succeeds. It can also be run for a past date to backfill missing data.
 
 ![Daily pipeline in Microsoft Fabric](docs/images/daily-pipeline.png)
 
@@ -55,6 +55,7 @@ Each row in `fact_sales` is one line of a sales ledger. The model uses Direct La
 
 | Choice | Why |
 |---|---|
+| **Scheduled daily run** | New files reach the report without any manual step |
 | **Load only new files** | Each run stays fast, and re-running doesn't load a file twice |
 | **Surrogate keys** | Fact rows stay linked even if a business value changes |
 | **PySpark for Silver, T-SQL for Gold** | Python handles messy Excel well; SQL suits joins and star schemas |
@@ -74,6 +75,7 @@ The daily file totals matched each file's own `GRAND TOTAL` row, and the report 
 ## Known limits
 
 - Changed product or town details aren't updated automatically, because dimensions only add new rows.
+- The scheduled run needs the local PC and gateway to be online at 11 PM.
 - If a file is corrected, its old rows must be deleted before it is loaded again.
 - The date table has only days with sales, so time measures use plain DAX filters instead of built-in time intelligence.
 
