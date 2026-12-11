@@ -1,4 +1,4 @@
-# Customer Ledger Analytics on Microsoft Fabric — Architecture
+# End-to-End Sales Data Platform on Microsoft Fabric — Architecture
 
 **Pattern:** Medallion (Bronze → Silver → Gold) · **Load cadence:** Daily · **Storage:** Lakehouse `lh_bronze` + Lakehouse `lh_silver` + Warehouse `wh_ledger` (Gold)
 **Data:** daily ledger files from 2 Nov 2026 onward (the monthly history files are not used)
@@ -96,7 +96,7 @@ A pipeline **Script activity** runs one T-SQL load script (`warehouse/load_gold.
 
 - Activities are linked with **On success** arrows, so a failed step stops the run.
 - **Why the Wait:** the Warehouse reads Silver through the lakehouse SQL analytics endpoint, which can take a short time to see rows a notebook has just written. If a run is ever too early, nothing is lost: the file isn't in `dw.fact_sales` yet, so the next run loads it.
-- **Schedule:** daily, late evening (after that day's file is exported), because the run date defaults to today. Your PC and the gateway must be online at that time.
+- **Planned schedule:** daily, late evening (after that day's file is exported), because the run date defaults to today. Your PC and the gateway must be online at that time.
 - **Backfill or re-run:** trigger the pipeline manually with `FileDate` set to a past date.
 - **Semantic model:** Direct Lake picks up new Warehouse data automatically, so no refresh step is needed.
 

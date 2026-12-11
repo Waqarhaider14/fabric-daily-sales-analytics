@@ -1,6 +1,8 @@
-# Daily Sales Analytics on Microsoft Fabric
+# End-to-End Sales Data Platform on Microsoft Fabric
 
-An end-to-end data project: messy daily Excel sales ledgers go in, and a clean star schema, semantic model and Power BI dashboard come out.
+A data engineering project that turns messy daily Excel sales files into a clean star schema, a semantic model and a Power BI dashboard. It uses a medallion architecture: Bronze, Silver and Gold.
+
+**Stack:** Microsoft Fabric · Data Factory pipelines · PySpark · Delta Lake · T-SQL · Fabric Warehouse · Direct Lake · DAX · Power BI · Git
 
 ![Daily Sales Dashboard](docs/images/report.png)
 
@@ -29,13 +31,13 @@ The data moves through three layers: **Bronze** keeps the raw files, **Silver** 
 
 ### Daily pipeline
 
-One pipeline moves new files from the local PC to Gold. Each step starts only if the one before it succeeds.
+One pipeline moves new files from the local PC to Gold, and is designed to run once a day. Each step starts only if the one before it succeeds. It can also be run for a past date to backfill missing data.
 
 ![Daily pipeline in Microsoft Fabric](docs/images/daily-pipeline.png)
 
 | Step | What it does |
 |---|---|
-| **Set file date** | Uses today's date (UTC), or a date I choose |
+| **Set file date** | Uses today's date (UTC), or a date passed in for a backfill |
 | **Copy to Bronze** | Copies that day's Excel file through the on-premises gateway |
 | **Clean to Silver** | Runs the PySpark notebook on new files only |
 | **Wait for SQL endpoint** | Waits 60 seconds so the Warehouse can see the new rows |
