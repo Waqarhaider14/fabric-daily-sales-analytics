@@ -60,7 +60,7 @@ The dataflow `df_ledger_clean` in the picture is the first version of the cleani
 
 ## 5. Gold: star schema (Warehouse `wh_ledger`, schema `dw`, built with T-SQL)
 
-A pipeline **Script activity** runs one T-SQL load script (`warehouse/load_gold.sql`) against the Warehouse. It reads Silver through **cross-database queries** (`SELECT … FROM lh_silver.dbo.ledger`). No copy step is needed because both items are in the same workspace. There are no stored procedures.
+A pipeline **Script activity** runs one T-SQL load script (`warehouse/load_gold.sql`) against the Warehouse. It reads Silver through **cross-database queries** (`SELECT … FROM lh_silver.dbo.ledger`). No copy step is needed because both items are in the same workspace.
 
 **Load pattern: insert only what's new.** Tables are created once and never dropped or emptied. Each run adds only the products, towns, channels and dates the Warehouse hasn't seen, and only the fact rows from files it hasn't loaded yet. Run time stays small as the data grows.
 
